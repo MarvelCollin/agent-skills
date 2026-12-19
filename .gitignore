@@ -1,5 +1,6 @@
 design/
 .anti-slop/
+backend-audit/
 node_modules/
 .DS_Store
 Thumbs.db

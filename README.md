@@ -1,7 +1,7 @@
 # Agent Skills
 ![License](https://img.shields.io/github/license/MarvelCollin/agent-skills) ![Last commit](https://img.shields.io/github/last-commit/MarvelCollin/agent-skills) ![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-8A2BE2)
 
-Two Claude Code skills for web design that does not look AI-made: one builds a new site from real award-winning references, the other cleans the AI look out of a site you already have. Both work the same way: research, plan, build, then a fresh reviewer audits and Claude fixes, again and again, until it is good.
+Three Claude Code skills that prove their own work. Two are for web design that does not look AI-made: one builds a new site from real award-winning references, the other cleans the AI look out of a site you already have. The third audits a backend by running it and fixes what it proves. All three work the same way: research, plan, build, then a fresh reviewer audits and Claude fixes, again and again, until it is good.
 
 ## Skills
 
@@ -9,6 +9,7 @@ Two Claude Code skills for web design that does not look AI-made: one builds a n
 |-------|-------|--------------|
 | `/create-creative-design` | `/create-creative-design <what to make> [normal\|3d] [auto]` | Researches real sites on Awwwards, CSS Design Awards, Godly and Dribbble in a real browser, plans an idea from your subject, builds it (with a three.js scene in `3d` mode), then loops audit and fix with a new critical reviewer each round until it scores wow |
 | `/anti-slop` | `/anti-slop <path-or-url> [polish\|restyle\|redesign\|rebuild] [auto]` or `/anti-slop <url> score` | Finds every AI design tell in an existing site, gives it a slop score, then removes the tells inside the scope you choose, keeps every feature working, and loops audit and fix until a fresh reviewer finds it clean |
+| `/backend-audit` | `/backend-audit [path] [local-url] [area ...] [auto] [audit-only]` | Maps every route and job, runs the app, proves each bug with a request that reaches the bad code (authorization, injection, secrets, races, N+1, timeouts and more), has a fresh verifier confirm it, then fixes each one with a test that fails before and passes after, until a fresh re-auditor finds nothing open |
 
 ## How they work
 
@@ -16,7 +17,7 @@ Two Claude Code skills for web design that does not look AI-made: one builds a n
 research  ->  plan  ->  you say go  ->  build or fix  ->  audit  ->  fix  ->  audit ...  ->  report
 ```
 
-- **Research** happens in a real browser. Both skills use the chrome-devtools MCP server. If it is missing they ask to install it, if it cannot connect they ask you to allow remote debugging, and they can use a separate browser profile so your own tabs stay untouched.
+- **Research** for the design skills happens in a real browser. They use the chrome-devtools MCP server. If it is missing they ask to install it, if it cannot connect they ask you to allow remote debugging, and they can use a separate browser profile so your own tabs stay untouched.
 - **The plan** is shown once: the references, the idea and what will change. After your go they run to the end.
 - **Audits** are done by a new subagent each round, one that did not do the work and never sees Claude's opinion of it. It works in a real browser through chrome-devtools, saves a screenshot, trace or measurement as proof for every finding and every pass, scores like an Awwwards juror (design 40%, usability 30%, creativity 20%, content 10%) and ranks every finding. Claude checks that proof (opens the screenshots, reproduces a finding) before it fixes anything, and a report without proof is thrown away and redone.
 - **The inspector** (`skills/anti-slop/scripts/inspect.mjs`) opens the page in a headless Chrome at 1440, 768 and 390, measures it against the rules and writes screenshots. `lint.mjs` scans the source.
@@ -61,6 +62,19 @@ Two sites made with the workflow this skill packages: references studied live on
 
 Every scope keeps routes, data, features, forms, payments, tracking and facts, and accessibility and SEO only get better. It works on a new `anti-slop-<date>` branch, checks a parity list of every route, form and control before and after, and ends with before and after screenshots and the slop score change.
 
+### `/backend-audit`
+
+```bash
+/backend-audit                                   # this project, all areas, ask before fixing
+/backend-audit . http://localhost:3000 authz data
+/backend-audit services/api audit-only           # findings and report, no fixes
+/backend-audit . auto                            # fix without the checkpoint
+```
+
+Reading code only gives leads. A lead becomes a finding when a saved repro request reaches the bad line twice (a `REACHED` marker in both runs) and a control run shows the safe case behaves, and a separate verifier agrees. A fix counts when its test fails before the fix, passes after it and fails again when the fix is reverted. `scripts/evidence.mjs check` refuses any finding or pass without its proof files. It runs locally on your own code only, backs up the database first and never touches a live third-party system.
+
+It is done when every route and job in the ledger is covered, every confirmed Critical, High and Medium finding is fixed with red, green and revert runs, a fresh fix reviewer marks every fix addressed, a fresh re-auditor finds nothing new, the full test suite is green and the same load test was run before and after, or after 5 rounds with a list of what is left.
+
 ## Installation
 
 ```bash
@@ -68,11 +82,11 @@ claude plugin marketplace add MarvelCollin/agent-skills
 claude plugin install agent-skills@marvelcollin
 ```
 
-Or copy both skills into your personal skills folder. `create-creative-design` uses the rules and scripts in `anti-slop`, so copy them together:
+Or copy the skills into your personal skills folder. `create-creative-design` uses the rules and scripts in `anti-slop`, so copy them together. `backend-audit` stands alone:
 
 ```bash
 git clone https://github.com/MarvelCollin/agent-skills
-cp -r agent-skills/skills/anti-slop agent-skills/skills/create-creative-design ~/.claude/skills/
+cp -r agent-skills/skills/anti-slop agent-skills/skills/create-creative-design agent-skills/skills/backend-audit ~/.claude/skills/
 ```
 
 Requirements: Node 22 or newer and an installed Chrome, Edge or Chromium for the inspector. The chrome-devtools MCP server for research:
@@ -91,6 +105,7 @@ SKIP_BROWSER=1 bash tests/run-tests.sh
 ## Credits
 
 - The inspector, lint, scene and picture scripts come from [taste-skill](https://github.com/Leonxlnx/taste-skill) by Leonxlnx (MIT), adapted for these skills.
+- `/backend-audit` follows research on published audit skills and methods, among them [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill), [anthropics/claude-code-security-review](https://github.com/anthropics/claude-code-security-review), the fp-check skill in [trailofbits/skills](https://github.com/trailofbits/skills), OWASP ASVS and the API Security Top 10, rewritten in our own words.
 - The tells catalog (`skills/anti-slop/references/tells.md`) and the workflow merge research from 69 sources and 17 published design skills, among them taste-skill, [impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus (Apache 2.0), Anthropic's frontend-design skill, [Hallmark](https://github.com/Nutlope/hallmark), [unslop](https://github.com/heydamir/unslop), [unslop-anything](https://github.com/erkamyaman/unslop-anything), [Uncodixfy](https://github.com/cyxzdev/Uncodixfy), [vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells) and [design-slop-cop](https://github.com/AdrianKrebs/design-slop-cop), rewritten in our own words.
 
 ## License

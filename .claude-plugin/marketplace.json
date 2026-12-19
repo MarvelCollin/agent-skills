@@ -11,7 +11,7 @@
     {
       "name": "agent-skills",
       "source": "./",
-      "description": "Creative web design skills for Claude Code: build award-level sites from real references, and remove the AI-generated look from existing ones.",
+      "description": "Claude Code skills that prove their own work: build award-level sites from real references, remove the AI-generated look from existing ones, and audit and fix a backend by running it.",
       "version": "1.0.0"
     }
   ]

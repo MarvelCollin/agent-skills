@@ -40,6 +40,40 @@ if [ "${SKIP_BROWSER:-0}" != "1" ]; then
   rm -rf "$TMP" 2>/dev/null
 fi
 
+EV="$ROOT/skills/backend-audit/scripts/evidence.mjs"
+node --check "$EV" 2>/dev/null && pass "syntax evidence.mjs" || fail "syntax evidence.mjs"
+TMP="$(mktemp -d)"
+node "$EV" init "$TMP/a" >/dev/null && [ -f "$TMP/a/scope.md" ] && [ -d "$TMP/a/evidence" ] && pass "evidence init creates the folder" || fail "evidence init creates the folder"
+node "$EV" check "$TMP/a" >/dev/null 2>&1 && pass "evidence check passes an empty audit" || fail "evidence check passes an empty audit"
+mkdir -p "$TMP/a/evidence/F-001" "$TMP/a/evidence/P-001"
+printf 'echo REACHED\n' > "$TMP/a/evidence/F-001/repro.sh"
+printf 'REACHED\nexit 1\n' > "$TMP/a/evidence/F-001/run-1.txt"
+printf 'REACHED\nexit 1\n' > "$TMP/a/evidence/F-001/run-2.txt"
+printf 'confirmed\n' > "$TMP/a/evidence/F-001/verify.txt"
+printf '401\n' > "$TMP/a/evidence/P-001/anon.txt"
+for f in test-red.txt test-green.txt test-revert.txt; do printf 'ok\n' > "$TMP/a/evidence/F-001/$f"; done
+printf 'REACHED\nexit 0\n' > "$TMP/a/evidence/F-001/repro-after.txt"
+cat > "$TMP/a/findings.json" <<'JSON'
+[{"id":"F-001","state":"confirmed","check":["Z1"],"title":"Invoice readable by any user","trace":["a.ts:1"],"impact":"reads all invoices","severity":"critical","evidence":"evidence/F-001","status":"verified"}]
+JSON
+cat > "$TMP/a/passes.json" <<'JSON'
+[{"id":"P-001","check":"A1","scope":"all routes","method":"http","evidence":"evidence/P-001","result":"pass"}]
+JSON
+printf '[{"id":"U1","area":"authz","status":"covered"}]\n' > "$TMP/a/ledger.json"
+OUT="$(node "$EV" check "$TMP/a" 2>&1)" && pass "evidence check passes a proven audit" || { fail "evidence check passes a proven audit"; echo "$OUT"; }
+printf 'exit 1\n' > "$TMP/a/evidence/F-001/run-2.txt"
+OUT="$(node "$EV" check "$TMP/a" 2>&1)"; [ $? -eq 1 ] && grep -q "run-2.txt has no REACHED" <<<"$OUT" && pass "evidence check rejects a run without REACHED" || fail "evidence check rejects a run without REACHED"
+printf 'REACHED\n' > "$TMP/a/evidence/F-001/run-2.txt"
+rm "$TMP/a/evidence/P-001/anon.txt"
+OUT="$(node "$EV" check "$TMP/a" 2>&1)"; [ $? -eq 1 ] && grep -q "P-001: pass without proof" <<<"$OUT" && pass "evidence check rejects a pass without proof" || fail "evidence check rejects a pass without proof"
+printf '401\n' > "$TMP/a/evidence/P-001/anon.txt"
+sed -i 's/"verified"}]/"open"}]/' "$TMP/a/findings.json"
+OUT="$(node "$EV" check "$TMP/a" 2>&1)"; [ $? -eq 1 ] && grep -q "critical finding is open" <<<"$OUT" && pass "evidence check final stage needs fixes verified" || fail "evidence check final stage needs fixes verified"
+node "$EV" check "$TMP/a" --stage verified >/dev/null 2>&1 && pass "evidence check verified stage allows open findings" || fail "evidence check verified stage allows open findings"
+rm "$TMP/a/evidence/F-001/verify.txt"
+OUT="$(node "$EV" check "$TMP/a" --stage verified 2>&1)"; [ $? -eq 1 ] && grep -q "no fresh verifier" <<<"$OUT" && pass "evidence check needs a verifier verdict" || fail "evidence check needs a verifier verdict"
+rm -rf "$TMP" 2>/dev/null
+
 for skill in "$ROOT"/skills/*/; do
   name="$(basename "$skill")"
   head -12 "$skill/SKILL.md" | grep -q "^name: $name$" && pass "$name frontmatter name" || fail "$name frontmatter name"
