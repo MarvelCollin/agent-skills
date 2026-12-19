@@ -71,7 +71,7 @@ Done when the plan file exists and the user said go, or `auto` was passed.
 
 Build from the plan, words first, with full real content on every page. Read `<anti-slop>/references/craft-floor.md` before the first edit and keep its checks while you build. Read `<anti-slop>/references/tells.md` once, and treat every entry as a decision to make on purpose, never a default.
 
-- Commit at every milestone with the user's commit rules.
+- Commit at every milestone with the user's commit rules. In a git repo, first add `design/` and `.anti-slop/` to `.git/info/exclude` so notes, reports and screenshots stay out of the commits.
 - Real pictures, credited. Never a grey box, a fake screen of bars or a stretched photo.
 - Motion runs on transform and opacity, starts from an already visible state, never leaves a blank band, and holds still under reduced motion with every section complete.
 - In `3d` mode follow [references/three-d.md](references/three-d.md) for the build, the budget and the fallbacks.
@@ -96,9 +96,9 @@ The **wow bar**, all of these at once:
 - the inspector reports 0 FAIL at every width
 - in `3d` mode the scene holds 55 fps or more on desktop and on a 390 px phone with 4x CPU throttling, and every fallback works
 
-Stop after 5 rounds even when the bar is not met, and report what is left and why.
+Stop after 5 rounds even when the bar is not met. The loop ends on an audit, never on a fix: when round 5 still had findings, fix them, then have one more fresh reviewer check only those fixes in the browser with proof, and report what it did not accept, what is left and why.
 
-Done when a fresh reviewer's report meets the wow bar, or round 5 ended.
+Done when a fresh reviewer's report meets the wow bar, or round 5 and its closing check ended.
 
 ### 7. Report
 

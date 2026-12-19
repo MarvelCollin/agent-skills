@@ -33,7 +33,7 @@ Turn it off when the user says `verbose`, "normal mode" or "full sentences", or 
 
 ## Evidence folder
 
-Everything goes in `backend-audit/<YYYYMMDD>/` inside the project, git ignored (add the line to `.gitignore` or `.git/info/exclude`). Its layout and the record formats are in [references/evidence.md](references/evidence.md). Run `node <skill-dir>/scripts/evidence.mjs init <folder>` to create it and `node <skill-dir>/scripts/evidence.mjs check <folder>` to prove every record has its proof. A record that fails the check does not exist.
+Everything goes in `backend-audit/<YYYYMMDD>/` inside the project, kept out of commits (add `backend-audit/` to `.git/info/exclude`). Its layout and the record formats are in [references/evidence.md](references/evidence.md). Run `node <skill-dir>/scripts/evidence.mjs init <folder>` to create it and `node <skill-dir>/scripts/evidence.mjs check <folder>` to prove every record has its proof. A record that fails the check does not exist.
 
 ## Steps
 
@@ -122,9 +122,9 @@ The **done bar**, all at once, each backed by a file:
 7. Every Low, accepted risk and `needs_validation` item listed with what would settle it.
 8. `evidence.mjs check` passes.
 
-Stop after 5 rounds even when the bar is not met, and report what is left and why.
+Stop after 5 rounds even when the bar is not met. The loop ends on a review, never on a fix: fixes made in round 5 get one more fresh fix reviewer with its own reruns, and the report lists what it did not accept, what is left and why.
 
-Done when the bar is met or round 5 ended.
+Done when the bar is met, or round 5 and its closing review ended.
 
 ### 9. Report
 

@@ -42,7 +42,7 @@ Done when one page opened, was screenshotted and was closed in the browser you w
 
 ### 2. Baseline
 
-- If the project is a git repo, work on a new branch `anti-slop-<date>` and note the starting commit. If it is not, copy the sources to `design/anti-slop/original/` first.
+- If the project is a git repo, work on a new branch `anti-slop-<date>`, note the starting commit, and add `design/` and `.anti-slop/` to `.git/info/exclude` so reports, screenshots and inspector settings stay out of the user's commits. If it is not, copy the sources to `design/anti-slop/original/` first.
 - Run the project's build and tests and record the result. They must be at least as green at the end.
 - List every page and screen in scope, with each one's routes, links, forms and their fields, controls and their handlers, ids and test hooks, states and content blocks, in `design/anti-slop/baseline.md`. This is the parity list.
 - Read the existing design decisions first: tokens, theme files, DESIGN.md, brand files, the component library and its config.
@@ -97,9 +97,9 @@ The **clean bar**, all at once:
 - build and tests as green as the baseline
 - for `restyle` and up, every design area scores 8 or more
 
-Stop after 5 rounds even when the bar is not met, and report what is left and why.
+Stop after 5 rounds even when the bar is not met. The loop ends on an audit, never on a fix: when round 5 still had findings, fix them, then have one more fresh reviewer check only those fixes in the browser with proof, and report what it did not accept, what is left and why.
 
-Done when a fresh reviewer's report meets the clean bar, or round 5 ended.
+Done when a fresh reviewer's report meets the clean bar, or round 5 and its closing check ended.
 
 ### 7. Report
 
