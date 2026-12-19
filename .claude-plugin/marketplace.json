@@ -11,8 +11,8 @@
     {
       "name": "agent-skills",
       "source": "./",
-      "description": "A growing set of Claude Code skills in one plugin.",
-      "version": "0.19.0"
+      "description": "Creative web design skills for Claude Code: build award-level sites from real references, and remove the AI-generated look from existing ones.",
+      "version": "1.0.0"
     }
   ]
 }

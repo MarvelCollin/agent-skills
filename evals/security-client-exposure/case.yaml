@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: security-client-exposure
-context:
-  add_dirs: [fixture]
