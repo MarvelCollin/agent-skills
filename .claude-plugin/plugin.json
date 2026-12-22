@@ -1,8 +1,8 @@
 {
   "name": "agent-skills",
   "displayName": "Agent Skills",
-  "version": "1.0.0",
-  "description": "Claude Code skills that prove their own work: build award-level sites from real references, remove the AI-generated look from existing ones, and audit and fix a backend by running it.",
+  "version": "1.1.0",
+  "description": "Claude Code skills that prove their own work: audit and fix the last request until it holds, build award-level sites from real references, remove the AI-generated look from existing ones, and audit and fix a backend by running it.",
   "author": {
     "name": "MarvelCollin",
     "url": "https://github.com/MarvelCollin"
@@ -27,6 +27,7 @@
     "ui",
     "ux",
     "audit",
+    "testing",
     "backend",
     "api",
     "security",

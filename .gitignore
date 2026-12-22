@@ -1,5 +1,6 @@
 design/
 .anti-slop/
+.audit/
 /backend-audit/
 node_modules/
 .DS_Store

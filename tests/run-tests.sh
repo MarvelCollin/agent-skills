@@ -74,6 +74,47 @@ rm "$TMP/a/evidence/F-001/verify.txt"
 OUT="$(node "$EV" check "$TMP/a" --stage verified 2>&1)"; [ $? -eq 1 ] && grep -q "no fresh verifier" <<<"$OUT" && pass "evidence check needs a verifier verdict" || fail "evidence check needs a verifier verdict"
 rm -rf "$TMP" 2>/dev/null
 
+LG="$ROOT/skills/audit/scripts/ledger.mjs"
+node --check "$LG" 2>/dev/null && pass "syntax ledger.mjs" || fail "syntax ledger.mjs"
+TMP="$(mktemp -d)"
+RUN="$TMP/run"
+ledger() { printf '%s\n' "$1" > "$RUN/ledger.json"; }
+accepts() { local name="$1"; shift; OUT="$(node "$LG" check "$RUN" "$@" 2>&1)" && pass "ledger accepts $name" || { fail "ledger accepts $name"; echo "$OUT"; }; }
+rejects() { local name="$1" want="$2"; shift 2; OUT="$(node "$LG" check "$RUN" "$@" 2>&1)"; [ $? -eq 1 ] && grep -qF "$want" <<<"$OUT" && pass "ledger rejects $name" || { fail "ledger rejects $name"; echo "$OUT"; }; }
+BASE='"id":"A-01","ask":"send mail","flow":"visitor submits","expect":"one mail"'
+PASSED="$BASE"',"status":"pass","how":"browser","saw":"one mail","proof":["proof/A-01/shot.txt"]'
+CLEAN='"auditors":[{"round":2,"report":"auditor-1/report.md","reported":1,"findings":0,"rejected":["the inbox shows the mail"]}]'
+FIX1='"fixes":[{"round":1,"what":"await the request","affects":["A-01"]}]'
+node "$LG" init "$RUN" >/dev/null && [ -f "$RUN/request.md" ] && [ -f "$RUN/ledger.json" ] && pass "ledger init creates the folder" || fail "ledger init creates the folder"
+rejects "an empty audit" "the ledger has no items"
+printf 'send mail\n' > "$RUN/request.md"
+mkdir -p "$RUN/proof/A-01" "$RUN/auditor-1"
+printf 'held\n' > "$RUN/auditor-1/report.md"
+ledger "{\"items\":[{$PASSED,\"round\":1}]}"
+rejects "a pass without its proof file" "proof proof/A-01/shot.txt is missing or empty"
+printf 'mail\n' > "$RUN/proof/A-01/shot.txt"
+accepts "a proven pass"
+rejects "an audit without a fresh auditor" "no fresh auditor has run" --final
+ledger "{\"items\":[{$PASSED,\"round\":1}],$FIX1}"
+rejects "a pass older than its fix" "A-01: not retested after"
+ledger "{\"items\":[{$PASSED,\"round\":2}],$FIX1,$CLEAN}"
+accepts "a fixed, retested and audited run" --final
+ledger "{\"items\":[{$PASSED,\"round\":3}],\"fixes\":[{\"round\":2,\"what\":\"late\",\"affects\":[\"A-01\"]}],$CLEAN}"
+rejects "a fix after the last auditor" "a fix came after the last auditor" --final
+ledger "{\"items\":[{$PASSED,\"round\":2}],\"auditors\":[{\"round\":2,\"report\":\"auditor-1/report.md\",\"reported\":2,\"findings\":2}]}"
+rejects "an auditor with findings" "the last auditor left 2 finding(s)" --final
+ledger "{\"items\":[{$PASSED,\"round\":2}],\"auditors\":[{\"round\":2,\"report\":\"auditor-1/report.md\",\"reported\":2,\"findings\":1}]}"
+rejects "a finding dropped in silence" "every reported finding must be counted"
+ledger "{\"items\":[{$BASE,\"status\":\"todo\"}],$CLEAN}"
+rejects "an untested item" "A-01: still todo" --final
+ledger "{\"items\":[{$BASE,\"status\":\"user\",\"reason\":\"identity\",\"tried\":[\"stub\"],\"steps\":[\"sign in\"]}]}"
+rejects "a user item with one route tried" "A-01: user needs 2 or more entries in tried"
+ledger "{\"items\":[{$BASE,\"status\":\"user\",\"reason\":\"too hard\",\"tried\":[\"stub\",\"sandbox\"],\"steps\":[\"sign in\"]}]}"
+rejects "a user item without a real reason" "reason must be one of"
+ledger "{\"items\":[{$BASE,\"status\":\"production\",\"steps\":[\"open the page\"]}]}"
+rejects "a production item that hides writes" "production needs writes true or false"
+rm -rf "$TMP" 2>/dev/null
+
 for skill in "$ROOT"/skills/*/; do
   name="$(basename "$skill")"
   head -12 "$skill/SKILL.md" | grep -q "^name: $name$" && pass "$name frontmatter name" || fail "$name frontmatter name"
